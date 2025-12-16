@@ -1,0 +1,162 @@
+{
+  "name": "Memory Jaanu",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "memory-jaanu",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -816,
+        -64
+      ],
+      "id": "42522f5d-c68a-4333-bd68-f0174980b329",
+      "name": "Webhook",
+      "webhookId": "48218ed5-65b9-40b7-a229-a03444662e6f"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "73bc3821-e9c3-4d60-9d7c-e62988ab85cb",
+              "name": "user_name",
+              "value": "={{ $json.body.name }}",
+              "type": "string"
+            },
+            {
+              "id": "d9dfd35d-455f-4bba-b470-30cf44e90870",
+              "name": "train_query",
+              "value": "={{ $json.body.train }}",
+              "type": "string"
+            },
+            {
+              "id": "61b1c9e6-8869-4fce-8f9b-07c1e3a26d05",
+              "name": "user_message",
+              "value": "={{ $json.body.message }}",
+              "type": "string"
+            },
+            {
+              "id": "47a94342-8913-4aab-a71c-442f543253d2",
+              "name": "chatInput",
+              "value": "={{ $json.body.message }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -608,
+        -64
+      ],
+      "id": "f137ecec-2018-4ff5-b570-93990ab4acd3",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = items[0].json;\n\nitem.ai_context = `User: ${item.user_name}\nVisit #: ${item.memory_count}\nReturning user: ${item.is_returning_user}\nLast train: ${item.train_query}\nMessage: ${item.chatInput}`;\n\nreturn [{ json: item }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -144,
+        -48
+      ],
+      "id": "09be7cec-8b7a-4eab-bed9-0d098005e3f7",
+      "name": "Build Context"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        112,
+        -48
+      ],
+      "id": "be217d86-2b57-484d-bc52-5732ee41a338",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = items[0].json;\n\n// ✅ stable identity\nconst userId = item.user_name.toLowerCase().trim();\n\n// persistent memory\nconst store = $getWorkflowStaticData('global');\n\nif (!store.users) {\n  store.users = {};\n}\n\nconst isReturningUser = !!store.users[userId];\n\nstore.users[userId] = {\n  visits: (store.users[userId]?.visits || 0) + 1,\n  last_seen: new Date().toISOString(),\n  last_train: item.train_query || null,\n};\n\nitem.is_returning_user = isReturningUser;\nitem.memory_count = store.users[userId].visits;\n\nreturn [{ json: item }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -400,
+        -64
+      ],
+      "id": "6ea5bce6-b514-44d7-8116-af699be00209",
+      "name": "Load Memory"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Load Memory",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Context": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Memory": {
+      "main": [
+        [
+          {
+            "node": "Build Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "879710ed-fbdf-4b9e-bcb9-90618bb5594e",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "3294931b033528f6418ce49618c0c9631f972baaa3ff1615e91b9e03c6efd9ff"
+  },
+  "id": "P02aYpwpe55y44pK",
+  "tags": []
+}
